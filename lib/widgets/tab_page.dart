@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../themes/app_colors.dart';
@@ -52,6 +53,7 @@ class _ScrollingContent extends StatelessWidget {
     // With extendBody, the bottom padding already includes the tab bar.
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final list = ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottomInset + (floatingBar == null ? 24 : 96)),
       children: children,
     );

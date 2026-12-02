@@ -25,6 +25,7 @@ class OrdersScreen extends StatelessWidget {
     final data = ClientDataScope.of(context);
     return Loaded<List<Order>>(
       load: data.orders,
+      refreshable: true,
       // A failure without a session shows no tabs: they would lead to screens that are not hers.
       pending: (status, hasFailed) => TabPage(
         tab: AppTab.orders,
