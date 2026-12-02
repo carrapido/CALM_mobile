@@ -50,6 +50,17 @@ void main() {
     expect(find.text('Perfil'), findsNothing);
   });
 
+  testWidgets('refreshes the active catalog when she pulls down', (tester) async {
+    final data = FakeClientData();
+    await pumpApp(tester, data);
+    await openFirstVisit(tester);
+
+    await tester.drag(find.byType(ListView).last, const Offset(0, 400));
+    await tester.pumpAndSettle();
+
+    expect(data.loads, 2);
+  });
+
   testWidgets('moves on to day, time and her data with the services she marked', (tester) async {
     await pumpApp(tester, FakeClientData());
     await openFirstVisit(tester);

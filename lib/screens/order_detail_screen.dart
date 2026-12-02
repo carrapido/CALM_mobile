@@ -33,6 +33,10 @@ class OrderDetailScreen extends StatefulWidget {
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   late bool _isOnTheWay = widget.order.status == OrderStatus.onTheWay;
+  Order? _refreshedOrder;
+  bool _refreshFailed = false;
+  // Ignore stale refresh results after a client action starts or completes.
+  int _actionRevision = 0;
   bool _directionsOpened = false;
   bool _directionsFailed = false;
   bool _whatsAppFailed = false;
@@ -42,15 +46,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   String? _onTheWayRefusal;
   String? _cancelRefusal;
 
-  Order get _order => widget.order;
+  Order get _order => _refreshedOrder ?? widget.order;
 
   @override
   Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: _detailPage(context),
+    );
+  }
+
+  Widget _detailPage(BuildContext context) {
     return TabPage(
       tab: AppTab.orders,
       backLabel: 'Pedidos',
       children: [
         PageHeading('Pedido', subtitle: 'Ticket ${_order.ticket}'),
+        if (_refreshFailed) const FormAlert(AppConstants.loadFailed),
         _StatusCard(
           work: _order.work,
           headline: _headline(),
@@ -80,6 +92,39 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _refresh() async {
+    final actionRevision = _actionRevision;
+    try {
+      final orders = await ClientDataScope.of(context).orders();
+      if (!mounted || actionRevision != _actionRevision) return;
+
+      Order? refreshedOrder;
+      for (final order in orders) {
+        if (order.ticket == _order.ticket) {
+          refreshedOrder = order;
+          break;
+        }
+      }
+      if (refreshedOrder == null) {
+        setState(() => _refreshFailed = true);
+        return;
+      }
+
+      final updatedOrder = refreshedOrder;
+      setState(() {
+        _refreshedOrder = updatedOrder;
+        _isOnTheWay = updatedOrder.status == OrderStatus.onTheWay;
+        _refreshFailed = false;
+        _onTheWayRefusal = null;
+        _cancelRefusal = null;
+      });
+    } on SessionEnded {
+      if (mounted) await endSession(context);
+    } catch (_) {
+      if (mounted) setState(() => _refreshFailed = true);
+    }
   }
 
   // When she is expected: the appointment's day and time, or the order's delivery day.
@@ -147,10 +192,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<void> _tellOnTheWay() async {
     if (_isActing) return;
+    _actionRevision++;
     setState(() => _isActing = true);
     final outcome = await ClientDataScope.of(context).markOnMyWay(_order.ticket);
     if (!mounted) return;
     if (outcome is ActionSignedOut) return endSession(context);
+    _actionRevision++;
     setState(() {
       _isActing = false;
       switch (outcome) {
@@ -225,12 +272,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   /// refusal keeps the client on her appointment and says why.
   Future<void> _cancelAppointment() async {
     if (_isActing) return;
+    _actionRevision++;
     setState(() => _isActing = true);
     final outcome = await ClientDataScope.of(context).cancelAppointment(_order.ticket);
     if (!mounted) return;
+    _actionRevision++;
     switch (outcome) {
       case ActionDone():
-        Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.initial, (_) => false);
+        Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.orders, (_) => false);
       case ActionSignedOut():
         await endSession(context);
       case ActionRefused(:final message):

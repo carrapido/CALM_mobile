@@ -84,6 +84,7 @@ class _FirstVisitFlowState extends State<_FirstVisitFlow> {
     }
     return Loaded<Catalog>(
       load: ClientDataScope.of(context).catalog,
+      refreshable: true,
       pending: (status, _) => _SheetFrame.choosing(context, children: [status]),
       builder: (_, catalog) => _ServiceStep(
         catalog: catalog,
@@ -163,6 +164,7 @@ class _ScheduleStep extends StatelessWidget {
     final data = ClientDataScope.of(context);
     return Loaded<BookingMonths>(
       load: data.agenda,
+      refreshable: true,
       pending: (status, _) => _framed(context, status),
       builder: (_, months) => months.opening == null
           ? _framed(context, const _NoFreeSlots())

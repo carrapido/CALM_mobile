@@ -37,6 +37,7 @@ class ProfileScreen extends StatelessWidget {
     final data = ClientDataScope.of(context);
     return Loaded<UserProfile>(
       load: data.profile,
+      refreshable: true,
       // A failure without a session shows no tabs: they would lead to screens that are not hers.
       pending: (status, hasFailed) => TabPage(
         tab: AppTab.profile,
@@ -71,6 +72,19 @@ class _ProfileViewState extends State<_ProfileView> {
   // The workshop's refusal; it may name no field, which a FieldProblem cannot express.
   String? _refusal;
   ProfileField? _refusedField;
+
+  @override
+  void didUpdateWidget(covariant _ProfileView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profile.phone != widget.profile.phone) {
+      _phoneController.text = widget.profile.phone;
+      _savedPhone = widget.profile.phone;
+      _shownProblem = null;
+      _wasSaved = false;
+      _refusal = null;
+      _refusedField = null;
+    }
+  }
 
   @override
   void dispose() {

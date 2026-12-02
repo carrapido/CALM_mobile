@@ -96,6 +96,16 @@ void main() {
     expect(find.text('Ajuste de cintura'), findsNothing);
   });
 
+  testWidgets('refreshes the catalog when she pulls down', (tester) async {
+    final data = FakeClientData();
+    await pumpServices(tester, data: data);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 400));
+    await tester.pumpAndSettle();
+
+    expect(data.loads, 2);
+  });
+
   testWidgets('adds the urgent charge the workshop defined to the quote', (tester) async {
     final data = FakeClientData(
       catalogResult: Catalog(services: demoCatalog.services, urgentSurchargeMxn: 80),

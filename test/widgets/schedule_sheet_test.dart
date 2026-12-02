@@ -37,6 +37,16 @@ void main() {
     }
   });
 
+  testWidgets('refreshes the agenda when she pulls down', (tester) async {
+    final data = FakeClientData();
+    await openSheet(tester, data: data);
+
+    await tester.drag(find.byType(ListView).last, const Offset(0, 400));
+    await tester.pumpAndSettle();
+
+    expect(data.loads, 2);
+  });
+
   testWidgets('ignores days without free slots', (tester) async {
     final semantics = tester.ensureSemantics();
     await openSheet(tester);

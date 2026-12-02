@@ -21,6 +21,19 @@ void main() {
     expect(find.text('Carlos Ruiz'), findsNothing);
   });
 
+  testWidgets('refreshes the profile when she pulls down', (tester) async {
+    final data = FakeClientData();
+    await pumpProfile(tester, data: data);
+    data.profileResult = const UserProfile(fullName: 'María López', phone: '998 987 6543');
+
+    await tester.drag(find.byType(ListView), const Offset(0, 400));
+    await tester.pumpAndSettle();
+
+    expect(data.loads, 2);
+    expect(find.text('María López'), findsOneWidget);
+    expect(find.text('998 987 6543'), findsNWidgets(2));
+  });
+
   testWidgets('says when the profile cannot load', (tester) async {
     await pumpProfile(tester, data: FakeClientData()..fails = true);
 

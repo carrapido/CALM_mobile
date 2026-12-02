@@ -59,6 +59,37 @@ void main() {
     expect(find.text('Escribir al taller'), findsNothing);
   });
 
+  testWidgets('refreshes the order details when she pulls down', (tester) async {
+    const refreshedOrder = Order(
+      ticket: '7720',
+      work: 'Cambio de cierre de chamarra',
+      status: OrderStatus.onTheWay,
+      amountMxn: 150,
+      scheduledDay: 'martes 17 de noviembre',
+    );
+    final data = FakeClientData(ordersResult: [readyOrder]);
+    await pumpDetail(tester, readyOrder, data: data);
+    data.ordersResult = [refreshedOrder];
+
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+    await tester.dragFrom(const Offset(100, 80), const Offset(0, 400));
+    await tester.pumpAndSettle();
+
+    expect(data.loads, 1);
+    expect(find.text('El taller ya sabe que vas en camino'), findsOneWidget);
+  });
+
+  testWidgets('keeps the order visible and reports a failed refresh', (tester) async {
+    final data = FakeClientData()..fails = true;
+    await pumpDetail(tester, readyOrder, data: data);
+
+    await tester.dragFrom(const Offset(100, 80), const Offset(0, 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ticket 7720'), findsOneWidget);
+    expect(find.text('No pudimos cargar tus datos. Revisa tu internet e inténtalo de nuevo.'), findsOneWidget);
+  });
+
   testWidgets('marks the current step in bold', (tester) async {
     await pumpDetail(tester, readyOrder);
 
@@ -258,15 +289,18 @@ void main() {
     expect(find.text('Ticket 0937'), findsOneWidget);
   });
 
-  testWidgets('cancels the appointment and goes back to Entrada', (tester) async {
-    await pumpDetail(tester, appointment);
+  testWidgets('cancels the appointment and returns to Pedidos without ending the session', (tester) async {
+    final data = FakeClientData(signedIn: true);
+    await pumpDetail(tester, appointment, data: data);
 
     await tester.tap(find.text('Cancelar cita'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sí, cancelar la cita'));
     await tester.pumpAndSettle();
 
-    expect(find.text('entrada destino'), findsOneWidget);
+    expect(data.signOuts, 0);
+    expect(find.text('pedidos destino'), findsOneWidget);
+    expect(find.text('entrada destino'), findsNothing);
   });
 
   testWidgets('takes her to Entrada, signed out, when her session ended on "Cancelar cita"', (tester) async {
