@@ -1,42 +1,28 @@
 # calm_mobile
 
-The client app of CALM (Costurando a la Medida): the client signs in with her phone and NIP,
-books appointments, follows her orders and edits her profile.
+La aplicación móvil para clientas de CALM (Costurando a la Medida): la clienta inicia sesión con su número de teléfono y NIP, agenda citas, consulta el estado de sus pedidos y edita su perfil.
 
-The app talks only to the CALM API (`/api/client/*`, the Express backend in the `CALM_web`
-repository), like the admin panel: Flutter → `/api/client/*` → backend → Postgres. It does not
-read or write Supabase tables, call RPCs or invoke edge functions. Supabase Auth only keeps her
-session on the device (`Supabase.initialize`, `setSession`, `currentSession`, `signOut`): the
-API's sign-in answers with a refresh token, the app installs it with `supabase_flutter`, and every
-request carries the session's access token as `Authorization: Bearer <token>`.
+La aplicación se comunica únicamente con la API de CALM (`/api/client/*`), utilizando el backend de Express del repositorio `CALM_web`, al igual que el panel de administración: Flutter → `/api/client/*` → backend → PostgreSQL. No lee ni escribe en las tablas de Supabase, no realiza llamadas RPC ni invoca Edge Functions. Supabase Auth únicamente mantiene la sesión de la clienta en el dispositivo (`Supabase.initialize`, `setSession`, `currentSession`, `signOut`): el inicio de sesión de la API devuelve un token de actualización (*refresh token*), la aplicación lo instala mediante `supabase_flutter` y cada solicitud incluye el token de acceso de la sesión en el encabezado `Authorization: Bearer <token>`.
 
-The backend, how to run it and the API contract live in `CALM_web`: see its
-[README](../CALM_web/README.md) and the section "API de la app de clientas" of
-[docs/api.md](../CALM_web/docs/api.md#api-de-la-app-de-clientas).
+El backend, las instrucciones para ejecutarlo y el contrato de la API se encuentran en `CALM_web`: consulta su [README](../CALM_web/README.md) y la sección "API de la app de clientas" de [docs/api.md](../CALM_web/docs/api.md#api-de-la-app-de-clientas).
 
-## Running it
+## Ejecución del proyecto
 
-On the Android emulator, with the backend running on the same computer:
+En el emulador de Android, con el backend ejecutándose en la misma computadora:
 
-1. Start the backend of `CALM_web` (`backend/`, `npm run dev`, see its README); it listens on
-   port 3000.
-2. Create `env/supabase.json` from `env/supabase.example.json` with the Supabase URL, the
-   publishable key and `API_URL=http://10.0.2.2:3000/api` (see [env/README.md](env/README.md)).
-   Inside the emulator `10.0.2.2` is the computer running it.
-3. Start an Android emulator and run the app with that file:
+1. Inicia el backend de `CALM_web` (`backend/`, `npm run dev`, consulta su README); escucha en el puerto 3000.
+2. Crea `env/supabase.json` a partir de `env/supabase.example.json` con la URL de Supabase, la clave publicable y `API_URL=http://10.0.2.2:3000/api` (consulta [env/README.md](env/README.md)). Dentro del emulador, `10.0.2.2` corresponde a la computadora donde se está ejecutando el backend.
+3. Inicia un emulador de Android y ejecuta la aplicación con ese archivo:
 
    ```bash
    flutter pub get
    flutter run --dart-define-from-file=env/supabase.json
    ```
 
-Without the file, or with any key missing, the app opens a screen that says what is missing.
-
-## Tests
+## Pruebas
 
 ```bash
 flutter test
 ```
 
-The screens are tested with fake data sources, and the API client with a fake HTTP client
-(`package:http/testing`), so no backend or network is needed.
+Las pantallas se prueban con fuentes de datos simuladas y el cliente de la API con un cliente HTTP simulado (`package:http/testing`), por lo que no se necesita el backend ni una conexión a Internet.
